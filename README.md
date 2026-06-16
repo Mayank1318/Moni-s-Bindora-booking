@@ -1,8 +1,35 @@
 # Moni's Bindora Booking 🌼
 
-A shared meal-slot booking app for Moni's bindora celebrations.
+A shared meal-slot booking app for Moni's bindora celebrations with admin approval.
 
-## How to Deploy (No Local Setup Needed)
+## Features
+
+- 📅 Book breakfast, lunch, or dinner slots (June 17 - July 2)
+- 🔒 Booked names are hidden from public view
+- ✅ Admin approval workflow (bookings start as "Pending")
+- 📥 Download all bookings as CSV (with passcode)
+- ❌ Cancel your booking by entering your name
+- 👨‍💼 Admin panel to approve/cancel bookings
+
+## Hardcoded Credentials
+
+These are set in the HTML file:
+
+- **Download Passcode:** `moni123`
+- **Admin Password:** `admin123`
+
+To change them, edit `index.html` and find this section at the top of the `<script>`:
+
+```javascript
+const DOWNLOAD_PASSCODE = "moni123";
+const ADMIN_PASSWORD = "admin123";
+```
+
+Replace with your own passwords.
+
+---
+
+## How to Deploy (No Local Setup)
 
 ### Step 1: Create GitHub Repo
 
@@ -13,36 +40,51 @@ A shared meal-slot booking app for Moni's bindora celebrations.
 
 ### Step 2: Upload Files via GitHub Web
 
-1. You'll see an empty repo with a button **"uploading an existing file"** (or just drag-drop area)
-2. Download the `moni-bindora-booking` folder from the zip
-3. Unzip it
-4. Drag all the files from inside that folder onto the GitHub upload area:
+1. Unzip the folder
+2. Drag all files into the GitHub upload area:
    - `index.html`
    - `netlify.toml`
    - `package.json`
    - `.gitignore`
    - `netlify/functions/bookings.mjs`
-5. Click **Commit changes**
-
-Done uploading to GitHub.
+3. Click **Commit changes**
 
 ### Step 3: Deploy to Netlify
 
 1. Go to https://app.netlify.com (logged in with GitHub)
 2. Click **Add new site** → **Import an existing project**
-3. Click **Deploy with GitHub**
-4. Select `monis-bindora-booking` repo
-5. Click **Deploy**
-6. Wait ~1 minute
-
-You'll get a URL like `https://monis-bindora-abc123.netlify.app`
-
-### Step 4: Share
-
-Share that URL with friends. Everyone can book slots and see live updates.
+3. **Deploy with GitHub** → select `monis-bindora-booking`
+4. Click **Deploy**
+5. Wait ~1 minute. You're live!
 
 ---
 
-## To Reset Bookings
+## User Flow
+
+**Booking:**
+- User clicks an available slot
+- Enters their name
+- Booking shows as "Pending approval"
+- Their name is **NOT** visible to others
+
+**Cancelling:**
+- User clicks "Cancel My Booking"
+- Enters their name
+- Booking is cancelled
+
+**Downloading:**
+- Click "Download Bookings"
+- Enter download passcode (`moni123`)
+- CSV file with all names downloads
+
+**Admin:**
+- Click "Admin"
+- Enter admin password (`admin123`)
+- See all bookings with status
+- Approve (pending → approved) or cancel any booking
+
+---
+
+## Reset All Bookings
 
 Netlify dashboard → your site → **Blobs** tab → `bindora` store → delete the `bookings` key.

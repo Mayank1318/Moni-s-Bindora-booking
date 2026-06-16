@@ -35,6 +35,24 @@
     }
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+    
+    .controls {
+      display: flex; gap: 12px; justify-content: center; margin-top: 16px; flex-wrap: wrap;
+    }
+    .btn {
+      padding: 8px 16px;
+      background: #8B0000;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: #5C0000; }
+    .btn.secondary { background: #E07B00; }
+    .btn.secondary:hover { background: #C46600; }
+    
     .day {
       background: white;
       border-radius: 12px;
@@ -62,6 +80,7 @@
       border: 2px solid transparent;
       font-size: 0.88rem;
       user-select: none;
+      position: relative;
     }
     .slot.available {
       background: #FFF4D6;
@@ -79,8 +98,70 @@
       cursor: not-allowed;
       border-color: #C9B584;
     }
+    .slot.pending {
+      background: #FFF9E6;
+      color: #8B6914;
+      border-color: #FFD700;
+    }
     .slot-meal { font-weight: 600; margin-bottom: 4px; }
-    .slot-status { font-size: 0.76rem; opacity: 0.9; word-break: break-word; }
+    .slot-status { font-size: 0.76rem; opacity: 0.9; }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.show { display: flex; }
+    .modal-content {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .modal-content h2 { color: #8B0000; margin-bottom: 16px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #5C4033; }
+    .form-group input { width: 100%; padding: 8px; border: 1px solid #C9B584; border-radius: 6px; }
+    .form-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .form-actions button { flex: 1; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .form-actions .ok { background: #2D7A3E; color: white; }
+    .form-actions .cancel { background: #ddd; color: #333; }
+    
+    .admin-panel {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 20px;
+      border: 2px solid #8B0000;
+    }
+    .admin-panel h3 { color: #8B0000; margin-bottom: 12px; }
+    .booking-item {
+      background: #f9f9f9;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .booking-item.pending { border-left: 4px solid #FFD700; }
+    .booking-item.approved { border-left: 4px solid #2D7A3E; }
+    .booking-item.cancelled { border-left: 4px solid #888; opacity: 0.6; }
+    .booking-actions { display: flex; gap: 6px; }
+    .booking-actions button { padding: 4px 8px; font-size: 0.8rem; border: none; border-radius: 4px; cursor: pointer; }
+    .approve-btn { background: #2D7A3E; color: white; }
+    .cancel-btn { background: #d32f2f; color: white; }
+    
     .loading, .error-msg {
       text-align: center;
       padding: 40px;
@@ -107,9 +188,12 @@
     }
     .toast.show { opacity: 1; }
     .toast.success { background: #2D7A3E; }
+    
     @media (max-width: 480px) {
       .slots { grid-template-columns: 1fr; }
       body { padding: 12px; }
+      .controls { flex-direction: column; }
+      .btn { width: 100%; }
     }
   </style>
 </head>
@@ -124,18 +208,89 @@
           <span>Available</span>
         </div>
         <div class="legend-item">
+          <div class="legend-dot" style="background: #FFD700;"></div>
+          <span>Pending</span>
+        </div>
+        <div class="legend-item">
           <div class="legend-dot" style="background: #C9B584;"></div>
           <span>Booked</span>
         </div>
       </div>
+      <div class="controls">
+        <button class="btn secondary" onclick="openCancelModal()">Cancel My Booking</button>
+        <button class="btn secondary" onclick="openDownloadModal()">Download Bookings</button>
+        <button class="btn secondary" onclick="openAdminModal()">Admin</button>
+      </div>
     </header>
     <div id="app" class="loading">Loading bookings...</div>
   </div>
+
+  <!-- Cancel Booking Modal -->
+  <div id="cancelModal" class="modal">
+    <div class="modal-content">
+      <h2>Cancel Your Booking</h2>
+      <div class="form-group">
+        <label>Enter your name:</label>
+        <input type="text" id="cancelName" placeholder="Your name">
+      </div>
+      <div class="form-actions">
+        <button class="ok" onclick="cancelBooking()">Cancel Booking</button>
+        <button class="cancel" onclick="closeModal('cancelModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download Modal -->
+  <div id="downloadModal" class="modal">
+    <div class="modal-content">
+      <h2>Download Bookings</h2>
+      <div class="form-group">
+        <label>Enter passcode:</label>
+        <input type="password" id="downloadPass" placeholder="Passcode">
+      </div>
+      <div class="form-actions">
+        <button class="ok" onclick="downloadBookings()">Download</button>
+        <button class="cancel" onclick="closeModal('downloadModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="modal">
+    <div class="modal-content">
+      <h2>Admin Panel</h2>
+      <div class="form-group">
+        <label>Enter admin password:</label>
+        <input type="password" id="adminPass" placeholder="Admin password">
+      </div>
+      <div class="form-actions">
+        <button class="ok" onclick="loginAdmin()">Login</button>
+        <button class="cancel" onclick="closeModal('adminModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Panel Content -->
+  <div id="adminPanelContent" style="display: none;">
+    <div class="admin-panel">
+      <h3>Admin: Manage Bookings</h3>
+      <button class="btn" onclick="logoutAdmin()" style="margin-bottom: 16px;">Logout</button>
+      <div id="adminBookingsList"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
+    // ===== HARDCODED CREDENTIALS =====
+    const DOWNLOAD_PASSCODE = "moni123";
+    const ADMIN_PASSWORD = "admin123";
+    // ================================
+
     const MEALS = ['breakfast', 'lunch', 'dinner'];
     const MEAL_EMOJI = { breakfast: '☀️', lunch: '🍛', dinner: '🌙' };
+    let currentBookings = {};
+    let isAdminLoggedIn = false;
 
     function getDates() {
       const dates = [];
@@ -165,6 +320,24 @@
       setTimeout(() => { t.className = 'toast'; }, 3000);
     }
 
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function openCancelModal() {
+      document.getElementById('cancelName').value = '';
+      openModal('cancelModal');
+    }
+
+    function openDownloadModal() {
+      document.getElementById('downloadPass').value = '';
+      openModal('downloadModal');
+    }
+
+    function openAdminModal() {
+      document.getElementById('adminPass').value = '';
+      openModal('adminModal');
+    }
+
     async function fetchBookings() {
       const res = await fetch('/api/bookings');
       if (!res.ok) throw new Error('Failed to load');
@@ -182,7 +355,124 @@
       return data;
     }
 
+    async function updateBooking(key, status) {
+      const res = await fetch('/api/bookings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slotKey: key, status })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Update failed');
+      return data;
+    }
+
+    async function cancelBooking() {
+      const name = document.getElementById('cancelName').value.trim();
+      if (!name) { showToast('Please enter your name'); return; }
+
+      const found = Object.entries(currentBookings).find(
+        ([_, booking]) => booking.name && booking.name.toLowerCase() === name.toLowerCase()
+      );
+
+      if (!found) { showToast('No booking found under that name'); return; }
+
+      try {
+        await updateBooking(found[0], 'cancelled');
+        showToast('Booking cancelled', 'success');
+        closeModal('cancelModal');
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function downloadBookings() {
+      const pass = document.getElementById('downloadPass').value;
+      if (pass !== DOWNLOAD_PASSCODE) {
+        showToast('Incorrect passcode');
+        return;
+      }
+
+      let csv = 'Date,Meal,Name,Status\n';
+      for (const [key, booking] of Object.entries(currentBookings)) {
+        if (!booking || booking.status === 'cancelled') continue;
+        const [dateStr, meal] = key.split('_');
+        csv += `${dateStr},${meal},${booking.name || 'N/A'},${booking.status}\n`;
+      }
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'moni-bookings.csv';
+      a.click();
+      showToast('Downloaded!', 'success');
+      closeModal('downloadModal');
+    }
+
+    function loginAdmin() {
+      const pass = document.getElementById('adminPass').value;
+      if (pass !== ADMIN_PASSWORD) {
+        showToast('Incorrect admin password');
+        return;
+      }
+      isAdminLoggedIn = true;
+      closeModal('adminModal');
+      renderAdminPanel();
+      document.getElementById('adminPanelContent').style.display = 'block';
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      document.getElementById('adminPanelContent').style.display = 'none';
+    }
+
+    async function approveBooking(key) {
+      try {
+        await updateBooking(key, 'approved');
+        showToast('Booking approved', 'success');
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function rejectBooking(key) {
+      try {
+        await updateBooking(key, 'cancelled');
+        showToast('Booking cancelled', 'success');
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function renderAdminPanel() {
+      const list = document.getElementById('adminBookingsList');
+      const entries = Object.entries(currentBookings)
+        .filter(([_, b]) => b && b.status !== 'cancelled')
+        .sort(([a], [b]) => a.localeCompare(b));
+
+      if (entries.length === 0) {
+        list.innerHTML = '<p>No active bookings</p>';
+        return;
+      }
+
+      list.innerHTML = entries.map(([key, booking]) => `
+        <div class="booking-item ${booking.status}">
+          <div>
+            <strong>${key}</strong><br>
+            ${booking.name} — <span style="font-size: 0.85rem; color: #666;">${booking.status.toUpperCase()}</span>
+          </div>
+          <div class="booking-actions">
+            ${booking.status === 'pending' ? `
+              <button class="approve-btn" onclick="approveBooking('${key}')">Approve</button>
+            ` : ''}
+            <button class="cancel-btn" onclick="rejectBooking('${key}')">Cancel</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
     function render(bookings) {
+      currentBookings = bookings;
       const app = document.getElementById('app');
       app.classList.remove('loading');
       app.innerHTML = '';
@@ -201,9 +491,18 @@
 
         for (const meal of MEALS) {
           const key = slotKey(date, meal);
-          const bookedBy = bookings[key];
+          const booking = bookings[key];
           const slot = document.createElement('div');
-          slot.className = 'slot ' + (bookedBy ? 'booked' : 'available');
+
+          let slotClass = 'slot available';
+          let statusText = 'Tap to book';
+
+          if (booking && booking.status !== 'cancelled') {
+            slotClass = `slot ${booking.status}`;
+            statusText = booking.status === 'pending' ? 'Pending approval' : 'Booked';
+          }
+
+          slot.className = slotClass;
 
           const mealLine = document.createElement('div');
           mealLine.className = 'slot-meal';
@@ -212,23 +511,22 @@
 
           const status = document.createElement('div');
           status.className = 'slot-status';
-          status.textContent = bookedBy ? `Booked by ${bookedBy}` : 'Tap to book';
+          status.textContent = statusText;
           slot.appendChild(status);
 
-          if (!bookedBy) {
+          if (!booking || booking.status === 'cancelled') {
+            slot.style.cursor = 'pointer';
             slot.onclick = async () => {
               const name = prompt(`Your name for ${meal} on ${formatDate(date)}?`);
               if (!name || !name.trim()) return;
               const trimmed = name.trim().slice(0, 40);
-              slot.style.pointerEvents = 'none';
               try {
-                const result = await bookSlot(key, trimmed);
-                showToast(`Booked! Enjoy ${meal} with Moni 🎉`, 'success');
-                render(result.bookings);
+                await bookSlot(key, trimmed);
+                showToast('Booking submitted! Pending admin approval.', 'success');
+                const updated = await fetchBookings();
+                render(updated);
               } catch (e) {
                 showToast(e.message);
-                slot.style.pointerEvents = 'auto';
-                fetchBookings().then(render).catch(() => {});
               }
             };
           }
@@ -239,6 +537,10 @@
         dayDiv.appendChild(slotsDiv);
         app.appendChild(dayDiv);
       }
+
+      if (isAdminLoggedIn) {
+        renderAdminPanel();
+      }
     }
 
     fetchBookings()
@@ -247,6 +549,21 @@
         document.getElementById('app').className = 'error-msg';
         document.getElementById('app').textContent = 'Failed to load bookings. Please refresh.';
       });
+
+    // Auto-refresh every 5 seconds to catch admin approvals
+    setInterval(async () => {
+      try {
+        const bookings = await fetchBookings();
+        if (isAdminLoggedIn) {
+          currentBookings = bookings;
+          renderAdminPanel();
+        } else {
+          render(bookings);
+        }
+      } catch (e) {
+        // Silent fail
+      }
+    }, 5000);
   </script>
 </body>
 </html>
